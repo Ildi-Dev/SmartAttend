@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAttend - Autentificare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="auth-body">
+
+    <div class="login-box">
+        <h2>Autentificare</h2>
+        <p class="subtitle">Introdu datele pentru a accesa contul</p>
+
+        {% if eroare %}
+        <p class="eroare">{{ eroare }}</p>
+        {% endif %}
+
+        <form action="/login" method="POST">
+            <input type="email" name="email" placeholder="Adresa de email" required>
+            <input type="password" name="parola" placeholder="Parola" required>
+            <button type="submit" class="btn-blue">Intră în cont</button>
+        </form>
+
+        <p class="footer-text">Ești student nou? <a href="/register">Creează un cont</a></p>
+    </div>
+
+</body>
+
+</html>

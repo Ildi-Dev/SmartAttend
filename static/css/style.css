@@ -1,0 +1,414 @@
+/* --- FUNDAL ȘI BAZĂ --- */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    margin: 0;
+    color: #333;
+}
+
+/* --- LAYOUT PANOU PROFESOR --- */
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border: 1px solid #ddd;
+    padding: 10px 20px;
+    margin-bottom: 30px;
+}
+
+.dashboard-header h1 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.dashboard-content {
+    display: flex;
+    justify-content: space-between;
+    gap: 30px;
+    margin: 0 30px 30px;
+}
+
+.column-left{
+    flex: 50;
+}
+.column-right {
+    flex: 50;
+}
+
+/* Cartonașe */
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border: 1px solid #ddd;
+    margin-bottom: 20px;
+}
+
+.card h4, .card h2 {
+    margin: 0;
+}
+
+/* QR Code */
+.qr-active-integrated {
+    text-align: center;
+}
+
+.qr-instruction {
+    color: #555;
+    font-size: 16px;
+    margin: 10px 0;
+}
+
+.qr-img {
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    background: white;
+}
+
+/* Statistici & Tabel */
+.right-contor {
+    display: flex;
+    justify-content: space-between;
+    background-color: lavender;
+    padding: 5px;
+    border-radius: 5px;
+}
+
+.right-contor h2 {
+    padding-left: 5px;
+    margin: 0;
+}
+
+.contor-mare {
+    color: #3c5ec8;
+    margin: 0;
+    padding-right: 5px;
+}
+
+.canvas-container {
+    height: 250px;
+    padding: 0;
+}
+
+.download {
+    text-align: right;
+}
+
+.download a {
+    color: #3c5ec8;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.tabel-prezente.modern {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+.tabel-prezente.modern th {
+    background: #3c5ec8;
+    color: white;
+    padding: 10px;
+    text-align: left;
+}
+
+.tabel-prezente.modern td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.table-wrapper {
+    max-height: 250px;
+    overflow-y: auto;
+    border-radius: 5px;
+}
+
+/* --- DESIGN LEFT SIDE --- */
+.fixed-left-card {
+    min-height: 700px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.fixed-left-card .session-generator {
+    width: 100%;
+    max-width: 500px; 
+}
+
+/* --- DESIGN RIGHT SIDE --- */
+.stats-row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: lavender;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 10px;
+    flex: 1;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.stat-card h5 {
+    margin: 0 0 8px 0;
+    color: #64748b;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-card h2 {
+    margin: 0;
+    color: #3c5ec8;
+    font-size: 26px;
+}
+
+.mini-select {
+    width: 100%;
+    padding: 5px;
+    background-color: lavender;
+    border-radius: 5px;
+    border: 1px solid #2c51bd;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 5px;
+}
+
+/* --- FORMULARE & BUTOANE --- */
+input,
+select.input-select {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+select.input-select {
+    margin-bottom: 20px;
+    font-family: inherit;
+    font-size: 16px;
+    background-color: #ffffff;
+    cursor: pointer;
+}
+
+.btn-blue,
+.btn-red {
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    width: 100%;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+    display: inline-block;
+    box-sizing: border-box;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 0.2s;
+    color: white;
+}
+
+.btn-blue {
+    background-color: #3c5ec8;
+}
+
+.btn-blue:hover {
+    background-color: #2c51bd;
+}
+
+.btn-red {
+    background-color: #e53e3e;
+}
+
+.btn-red:hover {
+    background-color: #c53030;
+}
+
+.text-red {
+    color: #c53030;
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.2s;
+}
+
+/* --- AUTENTIFICARE & SUCCES --- */
+.auth-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background-color: #f8f9fa;
+    margin: 0;
+}
+
+.login-box {
+    background: #ffffff;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.login-box h2 {
+    margin-top: 0;
+    margin-bottom: 5px;
+    color: #1a1a2e;
+    font-size: 24px;
+}
+
+.login-box .subtitle {
+    color: #6c757d;
+    font-size: 13px;
+    margin-bottom: 25px;
+}
+
+.login-box .footer-text {
+    margin-top: 25px;
+    font-size: 13px;
+    color: #6c757d;
+}
+
+.login-box .footer-text a {
+    color: #6366f1;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.login-box .eroare {
+    color: #e53e3e;
+    background-color: #fff5f5;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+/* Pagina Succes */
+.status-icon {
+    font-size: 40px;
+    margin-bottom: 10px;
+}
+
+.status-title {
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 24px;
+}
+
+.error-text {
+    color: #A30000;
+}
+
+.warning-text {
+    color: #FF7700;
+}
+
+.success-text {
+    color: #018E42;
+}
+
+.status-message {
+    color: #4b5563;
+    font-size: 15px;
+    margin-bottom: 20px;
+}
+
+.stats-box {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 15px;
+    margin: 20px 0 25px 0;
+    text-align: left;
+}
+
+.stats-box h3 {
+    margin-top: 0;
+    font-size: 15px;
+    color: #1e293b;
+    margin-bottom: 10px;
+}
+
+.stats-text {
+    color: #475569;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.progress-bg {
+    background-color: #e2e8f0;
+    border-radius: 999px;
+    height: 20px;
+    width: 100%;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.progress-bar-student {
+    background-color: #6366f1;
+    height: 100%;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 20px;
+    border-radius: 999px;
+    transition: width 0.5s ease-in-out;
+}
+
+.stats-footer {
+    color: #64748b;
+    font-size: 12px;
+    margin: 0;
+    text-align: center;
+}
+
+/* --- RESPONSIVITATE (TELEFOANE ȘI TABLETE) --- */
+@media (max-width: 900px) {
+    .dashboard-content {
+        flex-direction: column;
+        margin: 0 15px 20px 15px;
+        gap: 20px;
+    }
+
+    .fixed-left-card {
+        min-height: auto;
+        padding: 30px 15px;
+    }
+
+    .qr-img {
+        max-width: 100%;
+    }
+
+    .stats-row {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .login-box {
+        margin: 20px;
+        padding: 30px 20px;
+    }
+}

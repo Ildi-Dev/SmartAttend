@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prezență SmartAttend</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body class="auth-body">
+
+    <div class="login-box">
+
+        {% if eroare %}
+        <div class="status-icon">❌</div>
+        <h2 class="status-title error-text">Eroare</h2>
+        <p class="status-message">{{ eroare }}</p>
+        <a href="/" class="btn-blue">Înapoi acasă</a>
+        {% else %}
+
+        {% if deja_prezent %}
+        <div class="status-icon">⚠️</div>
+        <h2 class="status-title warning-text">Atenție</h2>
+        <p class="status-message"><strong>{{ student.nume }}</strong>, ai fost deja înregistrat!</p>
+        {% else %}
+        <div class="status-icon">✅</div>
+        <h2 class="status-title success-text">Prezență Confirmată!</h2>
+        <p class="status-message">Felicitări, <strong>{{ student.nume }}</strong>!</p>
+        {% endif %}
+
+        <div class="stats-box">
+            <h3>📊 Statistica ta la {{ materie }}:</h3>
+            <p class="stats-text">Prezențe: <strong>{{ numar_prezente }} din {{ target_prezente }}</strong></p>
+
+            <div class="progress-bg">
+                <div id="student-progress-bar" class="progress-bar-student" style="width: {{ procentaj }}%;" data-procent="{{ procentaj }}">{{ procentaj }}%</div>
+            </div>
+
+            <p class="stats-footer">
+                {{ "Ești pe drumul cel bun! 🚀" if numar_prezente >= target_prezente / 2 else "Nu rata cursurile
+                următoare!" }}
+            </p>
+        </div>
+
+        <a href="/logout" class="btn-red">Deconectare</a>
+
+        {% endif %}
+
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAttend - Panou Student</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+    <div class="login-box">
+        <h2>🎓 Felicitări, {{ utilizator.nume }}!</h2>
+        <p class="status-message">Ești logat cu succes. Acum poți deschide camera telefonului și scana codul QR de pe ecranul profesorului!</p>
+        <br>
+        <a href="/logout" class="btn-red">Deconectare</a>
+    </div>
+</body>
+</html>

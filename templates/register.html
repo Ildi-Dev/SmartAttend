@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAttend - Înregistrare Student</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="auth-body">
+
+    <div class="login-box">
+        <h2>🎓 Creare Cont Student</h2>
+        <p class="subtitle">Completează datele de mai jos pentru a te înregistra</p>
+
+        {% if eroare %}
+        <p class="eroare">{{ eroare }}</p>
+        {% endif %}
+
+        <form action="/register" method="POST">
+            <input type="text" name="nume" placeholder="Nume și Prenume (Real)" required>
+            <input type="email" name="email" placeholder="Adresa de email" required>
+            <input type="password" name="parola" placeholder="Alege o parolă" required>
+
+            <button type="submit" class="btn-blue">Înregistrează-te</button>
+        </form>
+
+        <p class="footer-text">Ai deja cont? <a href="/login">Conectează-te</a></p>
+    </div>
+
+</body>
+
+</html>

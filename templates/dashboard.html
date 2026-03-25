@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAttend - Panou Profesor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body class="dashboard-body">
+
+    <header class="dashboard-header">
+        <h1>SmartAttend</h1>
+        <div class="user-info">
+            <span>{{ utilizator.nume }}</span> |
+            <a href="/logout" class="text-red">Deconectare</a>
+        </div>
+    </header>
+
+    <div class="dashboard-content">
+        <div class="column-left">
+            <div class="card fixed-left-card">
+                {% if sesiune_activa %}
+                <div class="qr-active-integrated">
+                    <h2>📱 Sesiune Activă: {{ sesiune_activa.materie }}</h2>
+                    <p class="qr-instruction">Scanează pentru prezență:</p>
+                    <img src="data:image/png;base64,{{ qr_code }}" class="qr-img" alt="QR Code">
+                    <form action="/inchide_sesiune" method="POST">
+                        <button type="submit" class="btn-red" style="margin-top: 20px;">🛑 Închide Sesiunea</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="session-generator">
+                    <h2>Generează Sesiune Nouă</h2>
+                    <form action="/genereaza_qr" method="POST">
+                        <select name="materie" class="input-select" required>
+                            <option value="" disabled selected>Alege materia...</option>
+                            <option value="Baze de Date">Baze de Date</option>
+                            <option value="Programare Web">Programare Web</option>
+                            <option value="Sisteme de Gestiune a Bazelor de Date">Sisteme de Gestiune a Bazelor de Date
+                            </option>
+                        </select>
+                        <button type="submit" class="btn-blue">Generează QR Prezență</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="column-right">
+            <div class="card">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <h5>Total Prezenți (Azi)</h5>
+                        <h2 id="contor-prezenti">{{ lista_prezente|length }}</h2>
+                    </div>
+
+                    <div class="stat-card" id="trend-card" data-anterioare="{{ prezente_anterioare }}">
+                        <h5>Trend</h5>
+                        <h2 id="trend-valoare">
+                            {% if not sesiune_activa %}
+                            <span style="color: #6c757d;">➖</span>
+                            {% elif trend > 0 %}
+                            <span style="color: #6366f1;">⬆️ +{{ trend }}</span>
+                            {% elif trend < 0 %} <span style="color: #e53e3e;">⬇️ {{ trend }}</span>
+                            {% else %}
+                            <span style="color: #6c757d;">➖</span>
+                            {% endif %}
+                        </h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <h5>Sesiunea</h5>
+                        <h2>{{ numar_sesiune if sesiune_activa else 0 }} / 14 week</h2>
+                    </div>
+                </div>
+                <h2>📈 Evoluția Prezențelor</h2>
+                <div class="canvas-container">
+                    <canvas id="graficPrezente"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Studenți Înregistrați</h2>
+                <div class="download">
+                    <a href="/export_csv">📥 Descarcă Datele</a>
+                </div>
+                <div class="table-wrapper">
+                    <table class="tabel-prezente modern">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Ora Scanării</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corp-tabel">
+                            {% for p in lista_prezente %}
+                            <tr>
+                                <td>{{ p.student.nume }}</td>
+                                <td>{{ p.ora_scanare.strftime('%H:%M:%S') }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="2" class="tabel-gol">Nicio prezență înregistrată încă.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>
