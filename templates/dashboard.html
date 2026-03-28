@@ -37,11 +37,14 @@
                     <h2>Generează Sesiune Nouă</h2>
                     <form action="/genereaza_qr" method="POST">
                         <select name="materie" class="input-select" required>
-                            <option value="" disabled selected>Alege materia...</option>
-                            <option value="Baze de Date">Baze de Date</option>
-                            <option value="Programare Web">Programare Web</option>
-                            <option value="Sisteme de Gestiune a Bazelor de Date">Sisteme de Gestiune a Bazelor de Date
-                            </option>
+                            <option value="" disabled selected>Alege materia ...</option>
+                            <option value="Dezvoltarea Aplicatiilor WEB">Dezvoltarea Aplicatiilor WEB</option>
+                            <option value="Calcul Numeric">Calcul Numeric</option>
+                            <option value="Sisteme de Gestiune a Bazelor de Date">Sisteme de Gestiune a Bazelor de Date</option>
+                            <option value="Limbaje Formale si Compilatoare">Limbaje Formale si Compilatoare</option>
+                            <option value="Tehnici Avansate de Programare">Tehnici Avansate de Programare</option>
+                            <option value="Tehnici de Optimizare">Tehnici de Optimizare</option>
+                            <option value="Practica de Specializare">Practica de Specializare</option>
                         </select>
                         <button type="submit" class="btn-blue">Generează QR Prezență</button>
                     </form>
@@ -66,9 +69,9 @@
                             {% elif trend > 0 %}
                             <span style="color: #6366f1;">⬆️ +{{ trend }}</span>
                             {% elif trend < 0 %} <span style="color: #e53e3e;">⬇️ {{ trend }}</span>
-                            {% else %}
-                            <span style="color: #6c757d;">➖</span>
-                            {% endif %}
+                                {% else %}
+                                <span style="color: #6c757d;">➖</span>
+                                {% endif %}
                         </h2>
                     </div>
 
