@@ -1,24 +1,25 @@
-from flask import Flask, render_template, request, session, redirect, url_for, jsonify
+from flask import Flask, render_template, request, session, redirect, url_for, jsonify, Response
 from flask_sqlalchemy import SQLAlchemy
+from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 import secrets
 import qrcode
 import base64
 from io import BytesIO
-from flask import Response
 
 app = Flask(__name__)
-app.secret_key = 'o_cheie_super_secreta_si_greu_de_ghicit' # Necesar pentru sesiuni
+# Cheie secretă actualizată pentru securitate
+app.secret_key = 'smart_attend_2026_master_key' 
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///smartattend.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
-# --- MODELE BAZĂ DE DATE ---
+# --- MODELE BAZĂ DE DATE (Din V2 - Structură robustă cu Sesiuni) ---
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nume = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    parola = db.Column(db.String(200), nullable=False)
+    parola = db.Column(db.String(200), nullable=False) # Aici vom salva hash-ul (din V3)
     rol = db.Column(db.String(20), nullable=False, default='student')
 
 class Sesiune(db.Model):
@@ -28,6 +29,7 @@ class Sesiune(db.Model):
     token_qr = db.Column(db.String(64), unique=True, nullable=False)
     profesor_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     activa = db.Column(db.Boolean, default=True)
+    target_prezente = db.Column(db.Integer, default=14)
 
 class Prezenta(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -36,49 +38,62 @@ class Prezenta(db.Model):
     ora_scanare = db.Column(db.DateTime, default=datetime.now)
     student = db.relationship('User', backref='prezente_efectuate')
 
-# --- RUTE (PAGINI WEB) ---
 
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    if request.method == 'POST':
-        email_introdus = request.form.get('email')
-        parola_introdusa = request.form.get('parola')
-        
-        user = User.query.filter_by(email=email_introdus).first()
-        
-        if user and user.parola == parola_introdusa:
-            session['user_id'] = user.id
-            session['rol'] = user.rol
-            return redirect(url_for('acasa'))
-        else:
-            return render_template('login.html', eroare="Email sau parolă incorectă!")
-            
-    return render_template('login.html')
-
+# --- RUTE AUTENTIFICARE (Securitate din V3) ---
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
         nume_introdus = request.form.get('nume')
-        email_introdus = request.form.get('email')
+        email_introdus = request.form.get('email').lower()
         parola_introdusa = request.form.get('parola')
+        rol_introdus = request.form.get('rol', 'student') # Permite selectarea rolului în formular
         
         user_existent = User.query.filter_by(email=email_introdus).first()
         if user_existent:
             return render_template('register.html', eroare="Acest email este deja folosit!")
             
-        nou_student = User(nume=nume_introdus, email=email_introdus, parola=parola_introdusa, rol='student')
-        db.session.add(nou_student)
+        # Securitate V3: Criptăm parola înainte de a o salva
+        parola_hash = generate_password_hash(parola_introdusa)
+        
+        nou_user = User(nume=nume_introdus, email=email_introdus, parola=parola_hash, rol=rol_introdus)
+        db.session.add(nou_user)
         db.session.commit()
         
         return redirect(url_for('login'))
         
     return render_template('register.html')
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email_introdus = request.form.get('email').lower()
+        parola_introdusa = request.form.get('parola')
+        
+        user = User.query.filter_by(email=email_introdus).first()
+        
+        # Securitate V3: Verificăm parola criptată
+        if user and check_password_hash(user.parola, parola_introdusa):
+            session['user_id'] = user.id
+            session['rol'] = user.rol
+            
+            # --- MODIFICARE NOUĂ: Verificăm dacă avem un ID de sesiune în așteptare ---
+            pending_id = session.pop('pending_sesiune_id', None)
+            if pending_id and user.rol == 'student':
+                return redirect(url_for('proceseaza_prezenta_id', sesiune_id=pending_id))
+                
+            return redirect(url_for('acasa'))
+        else:
+            return render_template('login.html', eroare="Email sau parolă incorectă!")
+            
+    return render_template('login.html')
+
 @app.route('/logout')
 def logout():
     session.clear()
     return redirect(url_for('login'))
 
+
+# --- RUTE PRINCIPALE & LOGICĂ PROFESOR (Din V2 - Analiză și Dashboard) ---
 @app.route('/')
 def acasa():
     if 'user_id' not in session:
@@ -87,22 +102,24 @@ def acasa():
     utilizator_curent = User.query.get(session['user_id'])
     
     if utilizator_curent.rol == 'student':
-        return render_template('dashboard_student.html', utilizator=utilizator_curent)
+        # Logica simplă pentru student
+        prezente_student = Prezenta.query.filter_by(student_id=utilizator_curent.id).all()
+        return render_template('dashboard_student.html', utilizator=utilizator_curent, prezente=prezente_student)
 
-    # DACA ESTE PROFESOR:
+    # LOGICA PENTRU PROFESOR
     sesiune_activa = Sesiune.query.filter_by(profesor_id=utilizator_curent.id, activa=True).first()
     
     qr_b64 = None
     link_prezenta = None
     prezente_curente = []
     
-    # Variabile noi pentru noile statistici
     numar_sesiune = 0
     prezente_anterioare = 0
     trend = 0
 
     if sesiune_activa:
         prezente_curente = Prezenta.query.filter_by(sesiune_id=sesiune_activa.id).all()
+        # Generare dinamică a link-ului (fără IP hardcodat)
         link_prezenta = f"{request.host_url}prezenta/{sesiune_activa.token_qr}"
         
         qr = qrcode.make(link_prezenta)
@@ -110,7 +127,6 @@ def acasa():
         qr.save(buffer, format="PNG")
         qr_b64 = base64.b64encode(buffer.getvalue()).decode('utf-8')
 
-        # LOGICA PENTRU TREND SI SESIUNE
         toate_sesiunile = Sesiune.query.filter_by(materie=sesiune_activa.materie).order_by(Sesiune.data_creare).all()
         numar_sesiune = len(toate_sesiunile)
         
@@ -134,15 +150,22 @@ def acasa():
 
 @app.route('/genereaza_qr', methods=['POST'])
 def genereaza_qr():
+    if session.get('rol') != 'profesor':
+        return redirect(url_for('acasa'))
+        
     profesor_curent = User.query.get(session['user_id'])
     nume_materie = request.form.get('materie', 'Curs Fără Nume')
+    # Citim target-ul ales de profesor
+    target = int(request.form.get('target_prezente', 14)) 
     
     sesiune_existenta = Sesiune.query.filter_by(profesor_id=profesor_curent.id, activa=True).first()
     if sesiune_existenta:
          return redirect(url_for('acasa'))
     
     token = secrets.token_hex(16)
-    sesiune_noua = Sesiune(materie=nume_materie, token_qr=token, profesor_id=profesor_curent.id, activa=True)
+    # Salvăm target-ul în baza de date
+    sesiune_noua = Sesiune(materie=nume_materie, token_qr=token, profesor_id=profesor_curent.id, activa=True, target_prezente=target)
+    
     db.session.add(sesiune_noua)
     db.session.commit()
     
@@ -153,7 +176,7 @@ def refresh_qr():
     if 'user_id' not in session or session.get('rol') != 'profesor':
         return jsonify({'eroare': 'Neautorizat'}), 403
         
-    ultima_sesiune = Sesiune.query.order_by(Sesiune.id.desc()).first()
+    ultima_sesiune = Sesiune.query.filter_by(profesor_id=session['user_id'], activa=True).order_by(Sesiune.id.desc()).first()
     if not ultima_sesiune:
         return jsonify({'eroare': 'Nicio sesiune activa'}), 404
 
@@ -177,19 +200,34 @@ def inchide_sesiune():
         db.session.commit()
     return redirect(url_for('acasa'))
 
+
+# --- RUTE SCANARE STUDENT (Rezolvare Bug QR Expirat & Target Dinamic) ---
 @app.route('/prezenta/<token>')
 def inregistrare_prezenta(token):
+    # 1. Căutăm sesiunea MAI ÎNTÂI
+    sesiune = Sesiune.query.filter_by(token_qr=token, activa=True).first()
+    
+    if not sesiune:
+        return render_template('succes_prezenta.html', eroare="Cod QR invalid, expirat sau sesiunea a fost închisă!")
+        
     if 'user_id' not in session:
+        # MAGIC FIX: Salvăm ID-ul Sesiunii în memorie, nu token-ul care expiră!
+        session['pending_sesiune_id'] = sesiune.id
+        return redirect(url_for('login'))
+        
+    # Dacă e deja logat, îl trimitem direct la confirmare folosind ID-ul Sesiunii
+    return redirect(url_for('proceseaza_prezenta_id', sesiune_id=sesiune.id))
+
+@app.route('/prezenta_id/<int:sesiune_id>')
+def proceseaza_prezenta_id(sesiune_id):
+    if 'user_id' not in session or session.get('rol') != 'student':
         return redirect(url_for('login'))
         
     student_curent = User.query.get(session['user_id'])
+    sesiune = Sesiune.query.get(sesiune_id)
     
-    if student_curent.rol != 'student':
-        return render_template('succes_prezenta.html', eroare="Doar studenții pot scana codul!")
-
-    sesiune = Sesiune.query.filter_by(token_qr=token).first()
-    if not sesiune:
-        return render_template('succes_prezenta.html', eroare="Cod QR invalid sau expirat!")
+    if not sesiune or not sesiune.activa:
+        return render_template('succes_prezenta.html', eroare="Sesiunea a fost închisă între timp de către profesor!")
         
     deja_prezent = False
     prezenta_existenta = Prezenta.query.filter_by(student_id=student_curent.id, sesiune_id=sesiune.id).first()
@@ -206,7 +244,8 @@ def inregistrare_prezenta(token):
         Sesiune.materie == sesiune.materie
     ).count()
 
-    target_prezente = 14
+    # Preia target-ul dinamic
+    target_prezente = getattr(sesiune, 'target_prezente', 14) 
     procentaj = min(int((numar_prezente / target_prezente) * 100), 100)
     
     return render_template('succes_prezenta.html', 
@@ -217,39 +256,40 @@ def inregistrare_prezenta(token):
                            target_prezente=target_prezente,
                            procentaj=procentaj)
 
+
+# --- API STATISTICI ȘI EXPORT (Din V2) ---
 @app.route('/api/prezente')
 def api_prezente():
-    if 'user_id' not in session:
+    if 'user_id' not in session or session.get('rol') != 'profesor':
         return jsonify([])
         
-    ultima_sesiune = Sesiune.query.order_by(Sesiune.id.desc()).first()
+    ultima_sesiune = Sesiune.query.filter_by(profesor_id=session['user_id'], activa=True).order_by(Sesiune.id.desc()).first()
     
     if not ultima_sesiune:
         return jsonify([])
         
     prezente_curente = Prezenta.query.filter_by(sesiune_id=ultima_sesiune.id).all()
     
-    rezultat = []
-    for p in prezente_curente:
-        rezultat.append({
-            'nume': p.student.nume,
-            'email': p.student.email,
-            'ora': p.ora_scanare.strftime('%H:%M:%S')
-        })
+    rezultat = [{
+        'nume': p.student.nume,
+        'email': p.student.email,
+        'ora': p.ora_scanare.strftime('%H:%M:%S')
+    } for p in prezente_curente]
         
     return jsonify(rezultat)
 
 @app.route('/api/statistici')
 def api_statistici():
-    if 'user_id' not in session:
+    if 'user_id' not in session or session.get('rol') != 'profesor':
         return jsonify({'etichete': [], 'valori': []})
 
-    ultima_sesiune = Sesiune.query.order_by(Sesiune.id.desc()).first()
+    # Găsim ultima sesiune a profesorului pentru a ști despre ce materie vorbim
+    ultima_sesiune = Sesiune.query.filter_by(profesor_id=session['user_id']).order_by(Sesiune.id.desc()).first()
     if not ultima_sesiune:
         return jsonify({'etichete': [], 'valori': []})
 
     materie_curenta = ultima_sesiune.materie
-    sesiuni_materie = Sesiune.query.filter_by(materie=materie_curenta).order_by(Sesiune.data_creare).all()
+    sesiuni_materie = Sesiune.query.filter_by(profesor_id=session['user_id'], materie=materie_curenta).order_by(Sesiune.data_creare).all()
 
     etichete = [] 
     valori = []   
@@ -268,7 +308,6 @@ def export_csv():
     if 'user_id' not in session or session.get('rol') != 'profesor':
         return redirect(url_for('login'))
         
-    # Găsim ultima sesiune a acestui profesor (activă sau închisă)
     ultima_sesiune = Sesiune.query.filter_by(profesor_id=session['user_id']).order_by(Sesiune.id.desc()).first()
     
     if not ultima_sesiune:
@@ -276,16 +315,27 @@ def export_csv():
         
     prezente = Prezenta.query.filter_by(sesiune_id=ultima_sesiune.id).all()
     
-    # Construim fișierul CSV (care se deschide cu Excel)
-    def genereaza_linii():
-        yield 'Nume Student,Email,Ora Scanarii\n' # Capul de tabel
-        for p in prezente:
-            yield f"{p.student.nume},{p.student.email},{p.ora_scanare.strftime('%H:%M:%S')}\n"
-            
-    # Returnăm fișierul direct către descărcare în browser
-    nume_fisier = f"prezente_{ultima_sesiune.materie}_{ultima_sesiune.data_creare.strftime('%d-%m-%Y')}.csv"
-    return Response(genereaza_linii(), mimetype='text/csv', headers={'Content-Disposition': f'attachment; filename={nume_fisier}'})
-
+    linii_csv = []
+    
+    # 1. Adăugăm BOM-ul (\ufeff) pentru diacritice românești
+    # 2. Adăugăm comanda sep=; care FORȚEAZĂ Excel să pună datele pe coloane separate
+    linii_csv.append('\ufeffsep=;\n') 
+    linii_csv.append('Nume Student;Email;Ora Scanării\n')
+    
+    for p in prezente:
+        ora_formatata = p.ora_scanare.strftime('%H:%M:%S')
+        linii_csv.append(f"{p.student.nume};{p.student.email};{ora_formatata}\n")
+        
+    csv_final = "".join(linii_csv)
+        
+    nume_fisier = f"Prezenta_{ultima_sesiune.materie.replace(' ', '_')}_{ultima_sesiune.data_creare.strftime('%d-%m-%Y')}.csv"
+    
+    return Response(
+        csv_final,
+        mimetype='text/csv; charset=utf-8',
+        headers={'Content-Disposition': f'attachment; filename={nume_fisier}'}
+    )
+    
 with app.app_context():
     db.create_all()
 

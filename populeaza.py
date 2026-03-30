@@ -1,5 +1,6 @@
 from app import app, db, User, Sesiune, Prezenta
 from datetime import datetime, timedelta
+from werkzeug.security import generate_password_hash, check_password_hash
 import secrets
 import random
 
@@ -28,7 +29,7 @@ def populeaza_pentru_prezentare_extins():
         profesori = []
         for i in range(7):
             # Creăm conturile: prof1@universitate.ro, prof2@universitate.ro, etc.
-            prof = User(nume=nume_profesori[i], email=f'prof{i+1}@universitate.ro', parola='123', rol='profesor')
+            prof = User(nume=nume_profesori[i], email=f'profesor{i+1}@universitate.ro', parola=generate_password_hash("123"), rol='profesor')
             db.session.add(prof)
             profesori.append(prof)
         db.session.commit()
@@ -46,7 +47,7 @@ def populeaza_pentru_prezentare_extins():
         studenti = []
         for i, nume in enumerate(nume_studenti):
             # Creăm conturile: student1@universitate.ro ... student30@universitate.ro
-            student = User(nume=nume, email=f'student{i+1}@universitate.ro', parola='123', rol='student')
+            student = User(nume=nume, email=f'student{i+1}@universitate.ro', parola=generate_password_hash('123'), rol='student')
             db.session.add(student)
             studenti.append(student)
         db.session.commit()
@@ -84,7 +85,7 @@ def populeaza_pentru_prezentare_extins():
         
         db.session.commit()
         print("✅ SUCCESS: Baza de date a fost populată masiv!")
-        print("🧑‍🏫 Conturi profesori: prof1@universitate.ro până la prof7@universitate.ro | Parola pentru toți: 123")
+        print("🧑‍🏫 Conturi profesori: profesor1@universitate.ro până la profesor7@universitate.ro | Parola pentru toți: 123")
         print("🎓 Conturi studenți: student1@universitate.ro până la student30@universitate.ro | Parola pentru toți: 123")
 
 if __name__ == '__main__':
