@@ -1,4 +1,14 @@
+# Mediu virtual Python
 venv/
-__pycache__/
+ENV/
+env/
+
+# Utilitare și executabile
+ngrok.exe
+*.exe
+
+# Baze de date locale & cache
 instance/
 *.db
+*.pyc
+__pycache__/
